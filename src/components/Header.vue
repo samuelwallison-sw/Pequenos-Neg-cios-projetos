@@ -89,19 +89,14 @@ defineEmits(['change-view'])
 <style scoped>
 
 .main-header {
-
   background-color: #1a1a1a;
-
   padding: 1rem 2rem;
-
   display: flex;
-
   justify-content: space-between;
-
   align-items: center;
-
   border-bottom: 1px solid #2d2d2d;
-
+  width: 100%;
+  box-sizing: border-box; 
 }
 
 

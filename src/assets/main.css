@@ -1,4 +1,3 @@
-/* Remove margens e diz que a página usa 100% da largura */
 html, body {
   margin: 0;
   padding: 0;
@@ -9,7 +8,6 @@ html, body {
   font-family: system-ui, -apple-system, sans-serif;
 }
 
-/* Remove qualquer limite de tamanho lateral que o Vite coloca por padrão */
 #app {
   width: 100% !important;
   max-width: 100% !important;
