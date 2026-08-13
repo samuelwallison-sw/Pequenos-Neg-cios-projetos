@@ -1,82 +1,304 @@
-<template>
-  <section class="checkout-section">
-    <h2 class="section-title-dark">🛒 Seu Carrinho</h2>
-    <div class="checkout-wrapper">
-      <div class="summary-box">
-        <ul class="cart-list">
-          <li v-for="item in cartItems" :key="item.id">
-            <div>
-              <span>{{ item.quantity }}x {{ item.name }}</span>
-              <div v-if="item.removedIngredients.length > 0" class="cart-item-obs">
-                ⚠️ Sem: {{ item.removedIngredients.join(', ') }}
-              </div>
-            </div>
-            <strong>R$ {{ (item.price * item.quantity).toFixed(2) }}</strong>
-          </li>
-        </ul>
-        <div class="cart-total-final">
-          <span>Total:</span>
-          <strong>R$ {{ totalPrice.toFixed(2) }}</strong>
-        </div>
-      </div>
+<script setup lang="ts">
+import { ref, computed, defineProps, defineEmits } from 'vue'
 
-      <div class="address-form">
-        <div class="form-control">
-          <label>Seu Nome</label>
-          <input type="text" v-model="customerForm.name" placeholder="Ex: João Silva" />
-        </div>
-        <div class="form-control">
-          <label>Endereço Completo</label>
-          <input type="text" v-model="customerForm.address" placeholder="Rua, Número, Bairro" />
-        </div>
-      </div>
+const props = defineProps<{
+  menu: Array<{
+    id: number
+    name: string
+    price: number
+    quantity: number
+  }>
+}>()
 
-      <button class="btn-success" :disabled="!customerForm.name || !customerForm.address" @click="handlePlaceOrder">
-        CONFIRMAR PEDIDO
-      </button>
-    </div>
-  </section>
-</template>
+const emit = defineEmits(['navigate'])
 
-<script setup>
-import { ref, computed } from 'vue'
+// Filtra apenas os itens adicionados no carrinho
+const cartItems = computed(() => props.menu.filter(item => item.quantity > 0))
 
-const props = defineProps({
-  menu: { type: Array, required: true }
+const totalPrice = computed(() => {
+  return cartItems.value.reduce((acc, item) => acc + item.price * item.quantity, 0)
 })
 
-const emit = defineEmits(['order-submitted'])
+const orderType = ref<'balcao' | 'delivery'>('balcao')
+const customerName = ref('')
+const address = ref('')
+const notes = ref('')
+const paymentMethod = ref('pix')
+const cashChange = ref('')
 
-const customerForm = ref({ name: '', address: '' })
+const isConfirmed = ref(false)
+const ticketNumber = ref(0)
 
-const cartItems = computed(() => props.menu.filter(item => item.quantity > 0))
-const totalPrice = computed(() => props.menu.reduce((s, i) => s + (i.price * i.quantity), 0))
+function updateQty(item: any, delta: number) {
+  item.quantity += delta
+}
 
-const handlePlaceOrder = () => {
-  alert(`Pedido enviado para ${customerForm.value.name}!`)
-  emit('order-submitted')
+function handleConfirm() {
+  if (cartItems.value.length === 0) return alert('Seu carrinho está vazio!')
+  if (!customerName.value.trim()) return alert('Por favor, informe seu nome!')
+  if (orderType.value === 'delivery' && !address.value.trim()) return alert('Por favor, informe seu endereço!')
+
+  ticketNumber.value = Math.floor(100 + Math.random() * 900)
+  isConfirmed.value = true
+}
+
+function resetCart() {
+  props.menu.forEach(item => item.quantity = 0)
+  isConfirmed.value = false
+  emit('navigate', 'menu')
 }
 </script>
 
+<template>
+  <div class="checkout-container">
+    <div v-if="!isConfirmed" class="checkout-card">
+      <h2 class="title">🛒 Seu Carrinho</h2>
+
+      <!-- MENSAGEM SE ESTIVER VAZIO -->
+      <div v-if="cartItems.length === 0" class="empty-box">
+        <span class="empty-icon">🍟</span>
+        <p>Seu carrinho está vazio no momento.</p>
+        <button class="btn-yellow" @click="emit('navigate', 'menu')">
+          Ver Cardápio Completo
+        </button>
+      </div>
+
+      <!-- SE HOUVER ITENS -->
+      <div v-else>
+        <div class="items-list">
+          <div v-for="item in cartItems" :key="item.id" class="item-row">
+            <div class="item-info">
+              <span class="item-name">{{ item.name }}</span>
+              <small class="item-price">R$ {{ item.price.toFixed(2) }}</small>
+            </div>
+            
+            <div class="controls">
+              <button class="btn-qty" @click="updateQty(item, -1)">-</button>
+              <span class="qty">{{ item.quantity }}</span>
+              <button class="btn-qty" @click="updateQty(item, 1)">+</button>
+              <strong class="subtotal">R$ {{ (item.price * item.quantity).toFixed(2) }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="total-row">
+          <span>Total:</span>
+          <span class="total-price">R$ {{ totalPrice.toFixed(2) }}</span>
+        </div>
+
+        <div class="form">
+          <label class="label">Tipo de Pedido:</label>
+          <div class="grid-2">
+            <button 
+              type="button" 
+              :class="{ active: orderType === 'balcao' }"
+              @click="orderType = 'balcao'"
+            >
+              🏬 Retirar no Balcão
+            </button>
+            <button 
+              type="button" 
+              :class="{ active: orderType === 'delivery' }"
+              @click="orderType = 'delivery'"
+            >
+              🛵 Entrega / Delivery
+            </button>
+          </div>
+
+          <div class="field">
+            <label class="label">Seu Nome *</label>
+            <input type="text" v-model="customerName" placeholder="Ex: João Silva" class="input" />
+          </div>
+
+          <div v-if="orderType === 'delivery'" class="field">
+            <label class="label">Endereço Completo *</label>
+            <input type="text" v-model="address" placeholder="Rua, Número, Bairro" class="input" />
+          </div>
+
+          <div class="field">
+            <label class="label">Observações (Opcional)</label>
+            <input type="text" v-model="notes" placeholder="Ex: Tirar cebola, molho à parte..." class="input" />
+          </div>
+
+          <label class="label">Forma de Pagamento:</label>
+          <div class="grid-3">
+            <button 
+              type="button" 
+              :class="{ active: paymentMethod === 'pix' }" 
+              @click="paymentMethod = 'pix'"
+            >
+              📱 Pix
+            </button>
+            <button 
+              type="button" 
+              :class="{ active: paymentMethod === 'card' }" 
+              @click="paymentMethod = 'card'"
+            >
+              💳 Cartão
+            </button>
+            <button 
+              type="button" 
+              :class="{ active: paymentMethod === 'cash' }" 
+              @click="paymentMethod = 'cash'"
+            >
+              💵 Dinheiro
+            </button>
+          </div>
+
+          <div v-if="paymentMethod === 'cash'" class="field">
+            <label class="label">Troco para quanto?</label>
+            <input type="text" v-model="cashChange" placeholder="Ex: Troco para R$ 50" class="input" />
+          </div>
+
+          <button class="btn-submit" @click="handleConfirm">
+            CONFIRMAR E GERAR SENHA 🚀
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TELA DE SENHA DE GERADA -->
+    <div v-else class="receipt-card">
+      <span class="badge">Pedido Confirmado!</span>
+      <h3>Sua Senha de Retirada</h3>
+      <h1 class="ticket">#{{ ticketNumber }}</h1>
+      
+      <div class="receipt-details">
+        <p><strong>Cliente:</strong> {{ customerName }}</p>
+        <p><strong>Tipo:</strong> {{ orderType === 'balcao' ? 'Retirada no Balcão' : 'Delivery' }}</p>
+        <p v-if="orderType === 'delivery'"><strong>Endereço:</strong> {{ address }}</p>
+        <p><strong>Total:</strong> R$ {{ totalPrice.toFixed(2) }}</p>
+      </div>
+
+      <button class="btn-yellow" @click="resetCart">Fazer Outro Pedido</button>
+    </div>
+  </div>
+</template>
+
 <style scoped>
-.checkout-section { padding-top: 2rem; }
-.section-title-dark { font-size: 1.9rem; font-weight: 900; text-align: center; margin-bottom: 2rem; }
-.checkout-wrapper { max-width: 580px; margin: 0 auto; padding: 0 1rem; }
-.summary-box { background: #f9f9f9; padding: 1.5rem; border-radius: 15px; margin-bottom: 2rem; }
-.cart-list { list-style: none; padding: 0; }
-.cart-list li { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #eee; align-items: center; }
-.cart-item-obs { font-size: 0.8rem; color: #dc2626; font-weight: 700; margin-top: 4px; }
-.cart-total-final { display: flex; justify-content: space-between; font-size: 1.45rem; font-weight: 900; padding-top: 15px; }
-
-.form-control { margin-bottom: 1.5rem; display: flex; flex-direction: column; text-align: left; }
-.form-control label { font-weight: 700; margin-bottom: 8px; color: #333; }
-.form-control input { padding: 15px; border: 2px solid #eee; border-radius: 10px; font-size: 1rem; }
-.form-control input:focus { border-color: #ffbc0d; outline: none; }
-
-.btn-success {
-  width: 100%; padding: 18px; background: #22c55e; color: #fff;
-  border: none; border-radius: 12px; font-weight: 900; font-size: 1.1rem; cursor: pointer; transition: 0.2s;
+.checkout-container {
+  display: flex;
+  justify-content: center;
+  padding: 30px 15px;
+  background-color: #f8fafc;
+  min-height: 80vh;
 }
-.btn-success:hover { background: #16a34a; }
-.btn-success:disabled { background: #ccc; cursor: not-allowed; }
+
+.checkout-card {
+  background: #111111;
+  color: #ffffff;
+  padding: 24px;
+  border-radius: 20px;
+  width: 100%;
+  max-width: 480px;
+}
+
+.title { text-align: center; margin-bottom: 20px; }
+
+.empty-box {
+  text-align: center;
+  padding: 30px 10px;
+}
+.empty-icon { font-size: 2.5rem; display: block; margin-bottom: 8px; }
+.empty-box p { color: #9ca3af; margin-bottom: 20px; }
+
+.items-list {
+  background: #1a1a1a;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 16px;
+}
+
+.item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #282828;
+}
+
+.item-info { display: flex; flex-direction: column; }
+.item-price { color: #9ca3af; font-size: 0.8rem; }
+
+.controls { display: flex; align-items: center; gap: 8px; }
+.btn-qty {
+  background: #333;
+  color: #fff;
+  border: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.subtotal { color: #ffbc0d; }
+
+.total-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 1.25rem;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+.total-price { color: #ffbc0d; }
+
+.label { display: block; font-size: 0.85rem; margin: 12px 0 6px; font-weight: 600; }
+.field { margin-bottom: 12px; }
+.input {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: none;
+  background: #ffffff;
+  color: #111;
+  box-sizing: border-box;
+}
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+.grid-2 button, .grid-3 button {
+  background: #222;
+  color: #fff;
+  border: 1px solid #333;
+  padding: 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.grid-2 button.active, .grid-3 button.active {
+  background: #ffbc0d;
+  color: #000;
+  border-color: #ffbc0d;
+}
+
+.btn-submit, .btn-yellow {
+  width: 100%;
+  background: #ffbc0d;
+  color: #000;
+  border: none;
+  padding: 14px;
+  border-radius: 12px;
+  font-weight: 900;
+  font-size: 1rem;
+  cursor: pointer;
+  margin-top: 16px;
+}
+
+.receipt-card {
+  background: #ffffff;
+  color: #111111;
+  padding: 28px;
+  border-radius: 20px;
+  width: 100%;
+  max-width: 440px;
+  text-align: center;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+}
+
+.badge { background: #10b981; color: #fff; padding: 6px 14px; border-radius: 20px; font-weight: bold; }
+.ticket { font-size: 3.5rem; color: #ef4444; margin: 10px 0; }
+.receipt-details { text-align: left; margin: 20px 0; line-height: 1.6; }
 </style>

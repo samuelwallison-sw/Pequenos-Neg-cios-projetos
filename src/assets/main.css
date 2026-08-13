@@ -1,17 +1,15 @@
-html, body {
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  min-height: 100vh;
-  background-color: #121212;
-  color: #ffffff;
-  font-family: system-ui, -apple-system, sans-serif;
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color: #212529; /* Define texto escuro por padrão em todo o app */
+  background-color: #ffffff;
 }
 
-#app {
-  width: 100% !important;
-  max-width: 100% !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  display: block;
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  color: #212529;
+  background-color: #ffffff;
 }

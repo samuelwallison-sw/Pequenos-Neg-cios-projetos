@@ -1,132 +1,254 @@
-<template>
-  <section class="menu-section">
-    <div v-if="!selectedProduct">
-      <div class="menu-hero-mini">
-        <div class="mcd-banner-overlay"></div>
-        <img 
-          src="https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?q=80&w=1600&auto=format&fit=crop" 
-          alt="Destaque Cardápio" 
-          class="mcd-banner-img"
-        />
-        <h2 class="menu-floating-title">Cardápio Real <span>Burguer Zap</span></h2>
-      </div>
+<script setup lang="ts">
+import { ref } from 'vue'
 
-      <div class="menu-content-wrapper">
-        <p class="menu-hint-text">💡 Clique no produto para ver os detalhes e personalizar seu pedido</p>
+const props = defineProps<{
+  menu: Array<any>
+}>()
+
+const emit = defineEmits(['navigate'])
+
+// Estado para controlar o modal de detalhes do produto
+const selectedProduct = ref<any>(null)
+const customNotes = ref('')
+
+function openDetail(item: any) {
+  selectedProduct.value = item
+  customNotes.value = item.notes || ''
+}
+
+function closeDetail() {
+  selectedProduct.value = null
+  customNotes.value = ''
+}
+
+function confirmAdd() {
+  if (selectedProduct.value) {
+    selectedProduct.value.quantity++
+    selectedProduct.value.notes = customNotes.value
+  }
+  closeDetail()
+}
+
+function removeItem(item: any) {
+  if (item.quantity > 0) {
+    item.quantity--
+  }
+}
+</script>
+
+<template>
+  <div class="menu-container">
+    <h2 class="section-title">📜 Nosso Cardápio</h2>
+
+    <div class="menu-grid">
+      <div 
+        v-for="item in props.menu" 
+        :key="item.id" 
+        class="card"
+        @click="openDetail(item)"
+      >
+        <img :src="item.image" :alt="item.name" class="card-img" />
         
-        <div class="menu-flex-container">
-          <div 
-            v-for="item in menu" 
-            :key="item.id" 
-            class="menu-item-card clickable-card"
-            @click="selectedProduct = item"
-          >
-            <div class="item-image-wrapper">
-              <img :src="item.image" :alt="item.name" class="product-image" />
-              <div v-if="item.id === 1" class="badge-destaque">MAIS PEDIDO</div>
-            </div>
-            
-            <div class="item-meta">
-              <h3>{{ item.name }}</h3>
-              <p class="description">{{ item.desc }}</p>
-              <div class="price-row-simple">
-                <strong>R$ {{ item.price.toFixed(2) }}</strong>
-              </div>
+        <div class="card-body">
+          <h3>{{ item.name }}</h3>
+          <p class="desc">{{ item.desc }}</p>
+          
+          <div class="card-footer">
+            <span class="price">R$ {{ item.price.toFixed(2) }}</span>
+
+            <div class="controls" @click.stop>
+              <button v-if="item.quantity > 0" class="btn-qty" @click="removeItem(item)">-</button>
+              <span v-if="item.quantity > 0" class="qty">{{ item.quantity }}</span>
+              <button class="btn-add" @click="openDetail(item)">
+                {{ item.quantity > 0 ? '+' : 'Ver / Adicionar' }}
+              </button>
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <ProductDetailModal 
-      v-else 
-      :product="selectedProduct" 
-      @close="selectedProduct = null"
-      @add-to-cart="handleAddToCart"
-    />
+    <!-- MODAL DE DETALHES / REMOVER INGREDIENTES -->
+    <div v-if="selectedProduct" class="modal-overlay" @click.self="closeDetail">
+      <div class="modal-content">
+        <button class="btn-close" @click="closeDetail">✕</button>
 
-    <div class="sticky-summary-bar" v-if="totalPrice > 0 && !selectedProduct">
-      <div class="total-preview">
-        <span>Total selecionado:</span>
-        <strong>R$ {{ totalPrice.toFixed(2) }}</strong>
+        <img :src="selectedProduct.image" :alt="selectedProduct.name" class="modal-img" />
+        
+        <h3>{{ selectedProduct.name }}</h3>
+        <p class="modal-desc">{{ selectedProduct.desc }}</p>
+
+        <div class="ingredients-box" v-if="selectedProduct.ingredients">
+          <strong>📋 Rótulo / Ingredientes:</strong>
+          <p>{{ selectedProduct.ingredients }}</p>
+        </div>
+
+        <div class="field">
+          <label><strong>Personalizar pedido (ex: Sem cebola, molho à parte):</strong></label>
+          <input 
+            type="text" 
+            v-model="customNotes" 
+            placeholder="Digite aqui as alterações do lanche..."
+            class="modal-input" 
+          />
+        </div>
+
+        <div class="modal-footer">
+          <span class="modal-price">R$ {{ selectedProduct.price.toFixed(2) }}</span>
+          <button class="btn-confirm-add" @click="confirmAdd">
+            Adicionar ao Carrinho 🛒
+          </button>
+        </div>
       </div>
-      <button class="btn-cta-small" @click="$emit('navigate', 'checkout')">
-        Finalizar Pedido 🛒
+    </div>
+
+    <!-- BOTÃO FLUTUANTE PARA O CARRINHO -->
+    <div class="floating-bar">
+      <button class="btn-checkout" @click="emit('navigate', 'checkout')">
+        Ir para o Carrinho 🛒
       </button>
     </div>
-  </section>
+  </div>
 </template>
 
-<script setup>
-import { ref, computed } from 'vue'
-import ProductDetailModal from '../components/ProductDetailModal.vue'
-
-const props = defineProps({
-  menu: { type: Array, required: true }
-})
-
-const emit = defineEmits(['navigate'])
-
-const selectedProduct = ref(null)
-
-const totalPrice = computed(() => 
-  props.menu.reduce((sum, item) => sum + (item.price * item.quantity), 0)
-)
-
-const handleAddToCart = ({ product, quantity }) => {
-  product.quantity = quantity
-  selectedProduct.value = null
-}
-</script>
-
 <style scoped>
-.mcd-banner-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.mcd-banner-overlay {
-  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-  background: linear-gradient(to bottom, rgba(0,0,0,0.15), rgba(0,0,0,0.5));
-  z-index: 1;
+.menu-container {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 30px 20px 80px;
 }
 
-.menu-hero-mini {
-  position: relative; width: 100%; height: 28vh; overflow: hidden;
-  margin-bottom: 15px;
-}
-.menu-floating-title {
-  position: absolute; bottom: 25%; left: 5%; color: #fff; z-index: 2;
-  font-size: 2.4rem; font-weight: 900; text-shadow: 2px 2px 10px rgba(0,0,0,0.6);
-}
-.menu-floating-title span { color: #ffbc0d; }
+.section-title { text-align: center; font-size: 2rem; margin-bottom: 24px; }
 
-.menu-content-wrapper { background: #fff; padding: 1rem 2rem 4rem 2rem; }
-.menu-hint-text { color: #6b7280; font-size: 0.95rem; margin-bottom: 2.5rem; font-weight: 500; }
-.menu-flex-container { display: flex; flex-wrap: wrap; gap: 2.5rem; justify-content: center; }
-
-.menu-item-card {
-  width: 290px; background: #fff; border-radius: 20px; border: 1px solid #f0f0f0;
-  overflow: hidden; box-shadow: 0 8px 22px rgba(0,0,0,0.04); transition: 0.3s;
-}
-.clickable-card { cursor: pointer; }
-.clickable-card:hover { transform: translateY(-6px); border-color: #ffbc0d; box-shadow: 0 12px 30px rgba(0,0,0,0.08); }
-
-.item-image-wrapper { position: relative; width: 100%; height: 190px; }
-.product-image { width: 100%; height: 100%; object-fit: cover; }
-.badge-destaque {
-  position: absolute; top: 12px; right: 12px; background: #dc2626;
-  color: #fff; font-size: 0.7rem; font-weight: 900; padding: 5px 12px; border-radius: 50px;
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
 }
 
-.item-meta { padding: 1.2rem; text-align: left; display: flex; flex-direction: column; }
-.item-meta h3 { font-size: 1.25rem; font-weight: 800; color: #111; margin-bottom: 6px; }
-.description { font-size: 0.85rem; color: #6b7280; line-height: 1.45; margin-bottom: 12px; min-height: 40px; }
-.price-row-simple { font-size: 1.15rem; color: #111; font-weight: 700; margin-top: auto; }
-
-.sticky-summary-bar {
-  position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%);
-  width: 90%; max-width: 480px; background: #111; color: #fff;
-  padding: 14px 24px; border-radius: 100px; display: flex;
-  justify-content: space-between; align-items: center; z-index: 100;
-  border: 2px solid #ffbc0d; box-shadow: 0 12px 28px rgba(0,0,0,0.25);
+.card {
+  background: #ffffff;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: transform 0.2s;
 }
-.total-preview strong { color: #ffbc0d; font-size: 1.45rem; display: block; }
-.btn-cta-small { background: #ffbc0d; border: none; padding: 12px 24px; border-radius: 50px; font-weight: 900; cursor: pointer; }
+
+.card:hover { transform: translateY(-4px); }
+
+.card-img { width: 100%; height: 180px; object-fit: cover; }
+.card-body { padding: 16px; display: flex; flex-direction: column; flex: 1; }
+.desc { font-size: 0.85rem; color: #6b7280; margin: 8px 0 16px; flex: 1; }
+.card-footer { display: flex; justify-content: space-between; align-items: center; }
+.price { font-weight: 800; font-size: 1.1rem; color: #111827; }
+
+.controls { display: flex; align-items: center; gap: 6px; }
+.btn-add { background: #ffbc0d; border: none; padding: 8px 14px; border-radius: 20px; font-weight: 800; cursor: pointer; }
+.btn-qty { background: #e5e7eb; border: none; width: 28px; height: 28px; border-radius: 50%; font-weight: bold; cursor: pointer; }
+.qty { font-weight: bold; }
+
+/* MODAL DE DETALHES */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 2000;
+  padding: 15px;
+}
+
+.modal-content {
+  background: #ffffff;
+  border-radius: 20px;
+  width: 100%;
+  max-width: 450px;
+  padding: 20px;
+  position: relative;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.btn-close {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  background: #e5e7eb;
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.modal-img {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+
+.modal-desc { color: #4b5563; margin: 8px 0 14px; font-size: 0.9rem; }
+
+.ingredients-box {
+  background: #f3f4f6;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  margin-bottom: 14px;
+}
+
+.field { margin-bottom: 16px; text-align: left; }
+.field label { font-size: 0.85rem; display: block; margin-bottom: 6px; }
+.modal-input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 15px;
+  border-top: 1px solid #e5e7eb;
+  padding-top: 12px;
+}
+
+.modal-price { font-size: 1.25rem; font-weight: 800; color: #111; }
+.btn-confirm-add {
+  background: #ffbc0d;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 30px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.floating-bar {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+}
+
+.btn-checkout {
+  background: #111111;
+  color: #ffffff;
+  border: 2px solid #ffbc0d;
+  padding: 14px 28px;
+  border-radius: 50px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+}
 </style>
