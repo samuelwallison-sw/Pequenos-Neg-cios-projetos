@@ -1,304 +1,579 @@
 <script setup lang="ts">
-import { ref, computed, defineProps, defineEmits } from 'vue'
+import { ref, computed } from 'vue'
 
-const props = defineProps<{
-  menu: Array<{
-    id: number
-    name: string
-    price: number
-    quantity: number
-  }>
-}>()
+interface CartItem {
+  id: number | string
+  name: string
+  price: number
+  image?: string
+  quantity?: number
+}
 
-const emit = defineEmits(['navigate'])
-
-// Filtra apenas os itens adicionados no carrinho
-const cartItems = computed(() => props.menu.filter(item => item.quantity > 0))
-
-const totalPrice = computed(() => {
-  return cartItems.value.reduce((acc, item) => acc + item.price * item.quantity, 0)
+const props = defineProps({
+  cartItems: {
+    type: Array as () => CartItem[],
+    default: () => []
+  }
 })
 
-const orderType = ref<'balcao' | 'delivery'>('balcao')
-const customerName = ref('')
-const address = ref('')
-const notes = ref('')
-const paymentMethod = ref('pix')
-const cashChange = ref('')
+const emit = defineEmits(['remove-item', 'add-item', 'clear-cart', 'navigate'])
 
-const isConfirmed = ref(false)
-const ticketNumber = ref(0)
+// Opções de Entrega e Pagamento
+const deliveryOption = ref<'delivery' | 'pickup'>('delivery')
+const paymentOption = ref<'pix' | 'card' | 'cash'>('pix')
 
-function updateQty(item: any, delta: number) {
-  item.quantity += delta
+const address = ref({
+  street: '',
+  number: '',
+  neighborhood: '',
+  reference: ''
+})
+
+const needChange = ref(false)
+const changeAmount = ref('')
+
+// Agrupar itens repetidos para exibição limpa (ex: 2x Coca-Cola em vez de 2 linhas soltas)
+const groupedCartItems = computed(() => {
+  const map = new Map<string, { item: CartItem; count: number; originalIndices: number[] }>()
+
+  props.cartItems.forEach((item, index) => {
+    const key = item.name || 'item'
+    if (map.has(key)) {
+      const existing = map.get(key)!
+      existing.count += 1
+      existing.originalIndices.push(index)
+    } else {
+      map.set(key, { item, count: 1, originalIndices: [index] })
+    }
+  })
+
+  return Array.from(map.values())
+})
+
+// Cálculos
+const subtotal = computed(() => {
+  return props.cartItems.reduce((acc, item) => acc + item.price, 0)
+})
+
+const deliveryFee = computed(() => (deliveryOption.value === 'delivery' ? 5.0 : 0.0))
+const total = computed(() => subtotal.value + deliveryFee.value)
+
+// Ações
+const handleRemoveOne = (indices: number[]) => {
+  if (indices.length > 0) {
+    emit('remove-item', indices[indices.length - 1])
+  }
 }
 
-function handleConfirm() {
-  if (cartItems.value.length === 0) return alert('Seu carrinho está vazio!')
-  if (!customerName.value.trim()) return alert('Por favor, informe seu nome!')
-  if (orderType.value === 'delivery' && !address.value.trim()) return alert('Por favor, informe seu endereço!')
-
-  ticketNumber.value = Math.floor(100 + Math.random() * 900)
-  isConfirmed.value = true
+const handleAddOne = (item: CartItem) => {
+  emit('add-item', item)
 }
 
-function resetCart() {
-  props.menu.forEach(item => item.quantity = 0)
-  isConfirmed.value = false
-  emit('navigate', 'menu')
+const handleSaveOrder = () => {
+  if (props.cartItems.length === 0) {
+    alert('⚠️ O carrinho está vazio. Adicione itens para continuar!')
+    return
+  }
+
+  alert('✅ Pedido confirmado com sucesso!')
+  emit('clear-cart')
+  emit('navigate', 'home')
 }
 </script>
 
 <template>
-  <div class="checkout-container">
-    <div v-if="!isConfirmed" class="checkout-card">
-      <h2 class="title">🛒 Seu Carrinho</h2>
+  <div class="checkout-page">
+    <div class="checkout-container">
+      
+      <!-- LADO ESQUERDO: LISTA DE ITENS -->
+      <div class="items-section">
+        <div class="section-header">
+          <h2>🛒 Seu Carrinho</h2>
+          <span class="total-badge">{{ cartItems.length }} {{ cartItems.length === 1 ? 'item' : 'itens' }}</span>
+        </div>
 
-      <!-- MENSAGEM SE ESTIVER VAZIO -->
-      <div v-if="cartItems.length === 0" class="empty-box">
-        <span class="empty-icon">🍟</span>
-        <p>Seu carrinho está vazio no momento.</p>
-        <button class="btn-yellow" @click="emit('navigate', 'menu')">
-          Ver Cardápio Completo
-        </button>
+        <div v-if="groupedCartItems.length > 0" class="items-list">
+          <div 
+            v-for="group in groupedCartItems" 
+            :key="group.item.name" 
+            class="item-card"
+          >
+            <div class="item-thumb">
+              <img 
+                :src="group.item.image || 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=100&auto=format&fit=crop&q=60'" 
+                :alt="group.item.name" 
+              />
+            </div>
+
+            <div class="item-main">
+              <h4 class="item-title">{{ group.item.name }}</h4>
+              <span class="item-unit-price">R$ {{ group.item.price.toFixed(2) }} un.</span>
+            </div>
+
+            <div class="quantity-controls">
+              <button class="btn-qty" @click="handleRemoveOne(group.originalIndices)">-</button>
+              <span class="qty-number">{{ group.count }}</span>
+              <button class="btn-qty" @click="handleAddOne(group.item)">+</button>
+            </div>
+
+            <div class="item-total-price">
+              R$ {{ (group.item.price * group.count).toFixed(2) }}
+            </div>
+          </div>
+        </div>
+
+        <div v-else class="empty-state">
+          <div class="empty-icon">🍔</div>
+          <h3>Seu carrinho está vazio</h3>
+          <p>Navegue pelo nosso cardápio e adicione seus hambúrgueres favoritos!</p>
+          <button class="btn-primary-yellow" @click="$emit('navigate', 'menu')">
+            Explorar Cardápio
+          </button>
+        </div>
       </div>
 
-      <!-- SE HOUVER ITENS -->
-      <div v-else>
-        <div class="items-list">
-          <div v-for="item in cartItems" :key="item.id" class="item-row">
-            <div class="item-info">
-              <span class="item-name">{{ item.name }}</span>
-              <small class="item-price">R$ {{ item.price.toFixed(2) }}</small>
+      <!-- LADO DIREITO: OPÇÕES E CHECKOUT -->
+      <div class="checkout-summary-section">
+        
+        <!-- TIPO DE ENTREGA -->
+        <div class="checkout-box">
+          <h3 class="box-title">📍 Forma de Entrega</h3>
+          <div class="segmented-control">
+            <button 
+              :class="{ active: deliveryOption === 'delivery' }"
+              @click="deliveryOption = 'delivery'"
+            >
+              🛵 Delivery (+ R$ 5,00)
+            </button>
+            <button 
+              :class="{ active: deliveryOption === 'pickup' }"
+              @click="deliveryOption = 'pickup'"
+            >
+              🏪 Retirar na Loja
+            </button>
+          </div>
+
+          <div v-if="deliveryOption === 'delivery'" class="address-fields">
+            <input v-model="address.street" type="text" placeholder="Rua / Avenida *" />
+            <div class="row-2">
+              <input v-model="address.number" type="text" placeholder="Número *" />
+              <input v-model="address.neighborhood" type="text" placeholder="Bairro *" />
             </div>
-            
-            <div class="controls">
-              <button class="btn-qty" @click="updateQty(item, -1)">-</button>
-              <span class="qty">{{ item.quantity }}</span>
-              <button class="btn-qty" @click="updateQty(item, 1)">+</button>
-              <strong class="subtotal">R$ {{ (item.price * item.quantity).toFixed(2) }}</strong>
-            </div>
+            <input v-model="address.reference" type="text" placeholder="Ponto de referência (opcional)" />
           </div>
         </div>
 
-        <div class="total-row">
-          <span>Total:</span>
-          <span class="total-price">R$ {{ totalPrice.toFixed(2) }}</span>
-        </div>
-
-        <div class="form">
-          <label class="label">Tipo de Pedido:</label>
-          <div class="grid-2">
+        <!-- PAGAMENTO -->
+        <div class="checkout-box">
+          <h3 class="box-title">💳 Forma de Pagamento</h3>
+          <div class="segmented-control triple">
             <button 
-              type="button" 
-              :class="{ active: orderType === 'balcao' }"
-              @click="orderType = 'balcao'"
+              :class="{ active: paymentOption === 'pix' }"
+              @click="paymentOption = 'pix'"
             >
-              🏬 Retirar no Balcão
+              ⚡ Pix
             </button>
             <button 
-              type="button" 
-              :class="{ active: orderType === 'delivery' }"
-              @click="orderType = 'delivery'"
-            >
-              🛵 Entrega / Delivery
-            </button>
-          </div>
-
-          <div class="field">
-            <label class="label">Seu Nome *</label>
-            <input type="text" v-model="customerName" placeholder="Ex: João Silva" class="input" />
-          </div>
-
-          <div v-if="orderType === 'delivery'" class="field">
-            <label class="label">Endereço Completo *</label>
-            <input type="text" v-model="address" placeholder="Rua, Número, Bairro" class="input" />
-          </div>
-
-          <div class="field">
-            <label class="label">Observações (Opcional)</label>
-            <input type="text" v-model="notes" placeholder="Ex: Tirar cebola, molho à parte..." class="input" />
-          </div>
-
-          <label class="label">Forma de Pagamento:</label>
-          <div class="grid-3">
-            <button 
-              type="button" 
-              :class="{ active: paymentMethod === 'pix' }" 
-              @click="paymentMethod = 'pix'"
-            >
-              📱 Pix
-            </button>
-            <button 
-              type="button" 
-              :class="{ active: paymentMethod === 'card' }" 
-              @click="paymentMethod = 'card'"
+              :class="{ active: paymentOption === 'card' }"
+              @click="paymentOption = 'card'"
             >
               💳 Cartão
             </button>
             <button 
-              type="button" 
-              :class="{ active: paymentMethod === 'cash' }" 
-              @click="paymentMethod = 'cash'"
+              :class="{ active: paymentOption === 'cash' }"
+              @click="paymentOption = 'cash'"
             >
               💵 Dinheiro
             </button>
           </div>
 
-          <div v-if="paymentMethod === 'cash'" class="field">
-            <label class="label">Troco para quanto?</label>
-            <input type="text" v-model="cashChange" placeholder="Ex: Troco para R$ 50" class="input" />
+          <div v-if="paymentOption === 'cash'" class="cash-wrapper">
+            <label class="custom-checkbox">
+              <input type="checkbox" v-model="needChange" />
+              <span>Precisa de troco?</span>
+            </label>
+            <input 
+              v-if="needChange" 
+              v-model="changeAmount" 
+              type="text" 
+              placeholder="Troco para quanto? (Ex: R$ 50,00)" 
+            />
+          </div>
+        </div>
+
+        <!-- RESUMO DE VALORES -->
+        <div class="bill-box">
+          <div class="bill-row">
+            <span>Subtotal</span>
+            <span>R$ {{ subtotal.toFixed(2) }}</span>
+          </div>
+          <div class="bill-row">
+            <span>Taxa de entrega</span>
+            <span>R$ {{ deliveryFee.toFixed(2) }}</span>
+          </div>
+          <div class="bill-row total-row">
+            <span>Total a pagar</span>
+            <span class="price-highlight">R$ {{ total.toFixed(2) }}</span>
           </div>
 
-          <button class="btn-submit" @click="handleConfirm">
-            CONFIRMAR E GERAR SENHA 🚀
+          <button class="btn-submit-order" @click="handleSaveOrder">
+            Confirmar e Enviar Pedido ➔
           </button>
         </div>
-      </div>
-    </div>
 
-    <!-- TELA DE SENHA DE GERADA -->
-    <div v-else class="receipt-card">
-      <span class="badge">Pedido Confirmado!</span>
-      <h3>Sua Senha de Retirada</h3>
-      <h1 class="ticket">#{{ ticketNumber }}</h1>
-      
-      <div class="receipt-details">
-        <p><strong>Cliente:</strong> {{ customerName }}</p>
-        <p><strong>Tipo:</strong> {{ orderType === 'balcao' ? 'Retirada no Balcão' : 'Delivery' }}</p>
-        <p v-if="orderType === 'delivery'"><strong>Endereço:</strong> {{ address }}</p>
-        <p><strong>Total:</strong> R$ {{ totalPrice.toFixed(2) }}</p>
       </div>
 
-      <button class="btn-yellow" @click="resetCart">Fazer Outro Pedido</button>
     </div>
   </div>
 </template>
 
 <style scoped>
-.checkout-container {
+.checkout-page {
+  width: 100%;
+  min-height: calc(100vh - 70px);
+  background-color: #f8f9fa; /* Fundo geral claro */
+  color: #1f2937;
+  padding: 30px 40px;
+  box-sizing: border-box;
   display: flex;
   justify-content: center;
-  padding: 30px 15px;
-  background-color: #f8fafc;
-  min-height: 80vh;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-.checkout-card {
-  background: #111111;
-  color: #ffffff;
-  padding: 24px;
-  border-radius: 20px;
+.checkout-container {
   width: 100%;
-  max-width: 480px;
+  max-width: 1200px;
+  display: grid;
+  grid-template-columns: 1fr 420px;
+  gap: 24px;
+  align-items: stretch;
 }
 
-.title { text-align: center; margin-bottom: 20px; }
-
-.empty-box {
-  text-align: center;
-  padding: 30px 10px;
-}
-.empty-icon { font-size: 2.5rem; display: block; margin-bottom: 8px; }
-.empty-box p { color: #9ca3af; margin-bottom: 20px; }
-
-.items-list {
-  background: #1a1a1a;
-  border-radius: 12px;
-  padding: 12px;
-  margin-bottom: 16px;
+/* PAINEL DE ITENS (ESQUERDA) */
+.items-section {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
 }
 
-.item-row {
+.section-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 0;
-  border-bottom: 1px solid #282828;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e5e7eb;
 }
 
-.item-info { display: flex; flex-direction: column; }
-.item-price { color: #9ca3af; font-size: 0.8rem; }
-
-.controls { display: flex; align-items: center; gap: 8px; }
-.btn-qty {
-  background: #333;
-  color: #fff;
-  border: none;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  cursor: pointer;
-  font-weight: bold;
+.section-header h2 {
+  font-size: 1.35rem;
+  font-weight: 800;
+  margin: 0;
+  color: #111827;
 }
 
-.subtotal { color: #ffbc0d; }
+.total-badge {
+  background-color: #fef3c7;
+  color: #d97706;
+  font-weight: 800;
+  font-size: 0.85rem;
+  padding: 4px 12px;
+  border-radius: 20px;
+}
 
-.total-row {
+.items-list {
   display: flex;
-  justify-content: space-between;
-  font-size: 1.25rem;
-  font-weight: bold;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  max-height: 580px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.items-list::-webkit-scrollbar {
+  width: 6px;
+}
+.items-list::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 10px;
+}
+
+/* CARD DO ITEM */
+.item-card {
+  background-color: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.item-thumb img {
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.item-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.item-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  margin: 0 0 2px 0;
+  color: #111827;
+}
+
+.item-unit-price {
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+/* CONTROLES DE QUANTIDADE (- 1 +) */
+.quantity-controls {
+  display: flex;
+  align-items: center;
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.btn-qty {
+  background: transparent;
+  border: none;
+  color: #d97706;
+  width: 32px;
+  height: 32px;
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-qty:hover {
+  background-color: #f3f4f6;
+}
+
+.qty-number {
+  font-size: 0.9rem;
+  font-weight: 800;
+  padding: 0 6px;
+  min-width: 20px;
+  text-align: center;
+  color: #111827;
+}
+
+.item-total-price {
+  font-weight: 800;
+  font-size: 1rem;
+  color: #d97706;
+  min-width: 80px;
+  text-align: right;
+}
+
+/* ESTADO VAZIO */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+}
+
+.empty-icon {
+  font-size: 3rem;
+  margin-bottom: 12px;
+}
+
+.empty-state h3 {
+  font-size: 1.2rem;
+  font-weight: 800;
+  margin-bottom: 6px;
+  color: #111827;
+}
+
+.empty-state p {
+  color: #6b7280;
+  font-size: 0.9rem;
   margin-bottom: 20px;
 }
-.total-price { color: #ffbc0d; }
 
-.label { display: block; font-size: 0.85rem; margin: 12px 0 6px; font-weight: 600; }
-.field { margin-bottom: 12px; }
-.input {
-  width: 100%;
-  padding: 12px;
+/* PAINEL DE CHECKOUT (DIREITA) */
+.checkout-summary-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.checkout-box {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.box-title {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #6b7280;
+  margin: 0 0 12px 0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.segmented-control {
+  display: flex;
+  gap: 8px;
+  background-color: #f3f4f6;
+  padding: 4px;
   border-radius: 10px;
+  border: 1px solid #e5e7eb;
+}
+
+.segmented-control button {
+  flex: 1;
+  background: transparent;
   border: none;
-  background: #ffffff;
-  color: #111;
+  color: #4b5563;
+  padding: 10px 6px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.segmented-control button.active {
+  background-color: #ffc107;
+  color: #000000;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+}
+
+.address-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.row-2 {
+  display: flex;
+  gap: 8px;
+}
+
+input[type="text"] {
+  width: 100%;
+  background-color: #f9fafb;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 11px 12px;
+  color: #111827;
+  font-size: 0.88rem;
+  outline: none;
   box-sizing: border-box;
 }
 
-.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+input[type="text"]::placeholder {
+  color: #9ca3af;
+}
 
-.grid-2 button, .grid-3 button {
-  background: #222;
-  color: #fff;
-  border: 1px solid #333;
-  padding: 10px;
-  border-radius: 10px;
+input[type="text"]:focus {
+  border-color: #ffc107;
+  background-color: #ffffff;
+}
+
+.cash-wrapper {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.custom-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: #374151;
   cursor: pointer;
-  font-weight: 600;
 }
 
-.grid-2 button.active, .grid-3 button.active {
-  background: #ffbc0d;
-  color: #000;
-  border-color: #ffbc0d;
+/* RESUMO FINAL */
+.bill-box {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 20px;
+  margin-top: auto;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
 }
 
-.btn-submit, .btn-yellow {
+.bill-row {
+  display: flex;
+  justify-content: space-between;
+  color: #4b5563;
+  font-size: 0.9rem;
+  margin-bottom: 8px;
+}
+
+.total-row {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #111827;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed #d1d5db;
+}
+
+.price-highlight {
+  color: #d97706;
+}
+
+.btn-submit-order {
   width: 100%;
-  background: #ffbc0d;
-  color: #000;
+  background-color: #ffc107;
+  color: #000000;
   border: none;
-  padding: 14px;
+  padding: 15px;
   border-radius: 12px;
-  font-weight: 900;
-  font-size: 1rem;
+  font-size: 1.05rem;
+  font-weight: 800;
   cursor: pointer;
   margin-top: 16px;
+  transition: transform 0.1s, background-color 0.2s;
 }
 
-.receipt-card {
-  background: #ffffff;
-  color: #111111;
-  padding: 28px;
-  border-radius: 20px;
-  width: 100%;
-  max-width: 440px;
-  text-align: center;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+.btn-submit-order:hover {
+  background-color: #ffcd38;
 }
 
-.badge { background: #10b981; color: #fff; padding: 6px 14px; border-radius: 20px; font-weight: bold; }
-.ticket { font-size: 3.5rem; color: #ef4444; margin: 10px 0; }
-.receipt-details { text-align: left; margin: 20px 0; line-height: 1.6; }
+.btn-submit-order:active {
+  transform: scale(0.98);
+}
+
+.btn-primary-yellow {
+  background-color: #ffc107;
+  color: #000000;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* RESPONSIVIDADE (TELA MENOR) */
+@media (max-width: 900px) {
+  .checkout-container {
+    grid-template-columns: 1fr;
+  }
+}
 </style>
