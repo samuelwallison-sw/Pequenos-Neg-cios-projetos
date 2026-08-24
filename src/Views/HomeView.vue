@@ -25,23 +25,49 @@ const products = [
   },
 ]
 
-const promos = [
-  { icon: '🚀', text: 'Frete grátis acima de R$ 50' },
-  { icon: '🔥', text: 'Combo duplo com 20% OFF' },
-  { icon: '🧀', text: 'Cheddar extra sem custo hoje' },
-  { icon: '⏱', text: 'Entrega em até 40 minutos' },
-  { icon: '🥤', text: 'Refrigerante 1L grátis na compra de 2 lanches' },
+const promoCards = [
+  {
+    title: '💥 CÓDIGO: DUPLO30 - 30% OFF em Combos Smash!',
+    sub1: '• NOVAS OFERTAS DIÁRIAS!',
+    sub2: '• CÓDIGO: DUPLO30...',
+    img: 'https://images.unsplash.com/photo-1553979459-d2229ba7433b?w=200&q=80',
+  },
+  {
+    title: '🍕 PEÇA 2 COMBOS E GANHE BATATA GRÁTIS!',
+    sub1: '• VÁLIDO ATÉ 18h!',
+    sub2: '🍕 PEÇA 2 COMBOS...',
+    img: 'https://images.unsplash.com/photo-1576107232684-1279f3908594?w=200&q=80',
+  },
+  {
+    title: '🔥 CUPOM ESPECIAL: CHEDDAR20 - 20% OFF no Cheddar Bacon!',
+    sub1: '• VER CARDÁPIO!',
+    sub2: '🔥 CUPOM ESPECIAL: CHEDDAR...',
+    img: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=200&q=80',
+  },
+  {
+    title: '🎉 COMBO FAMÍLIA COM REFRI GRÁTIS!',
+    sub1: '• APROVEITE HOJE!',
+    sub2: '🎉 COMBO FAMÍLIA...',
+    img: 'https://images.unsplash.com/photo-1550547660-d9450f859349?w=200&q=80',
+  },
+  {
+    title: '⚡ ENTREGA GRÁTIS EM COMPRAS ACIMA DE R$60!',
+    sub1: '• FRETE ZERO!',
+    sub2: '⚡ ENTREGA GRÁTIS...',
+    img: 'https://images.unsplash.com/photo-1520072959219-c595dc870360?w=200&q=80',
+  },
 ]
 </script>
 
 <template>
   <div class="home">
+    <!-- SEÇÃO HERO -->
     <section class="hero">
       <div class="hero__bg">
         <img
           class="hero__img"
           src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=1600&q=80"
-          alt="Hambúrguer artesanal com batatas fritas e refrigerante"
+          alt="Hambúrguer artesanal"
         />
         <div class="hero__scrim" />
       </div>
@@ -69,6 +95,7 @@ const promos = [
       </svg>
     </section>
 
+    <!-- CARDS DE BENEFÍCIOS -->
     <section class="features">
       <div class="feature">
         <span class="feature__icon">🛵</span>
@@ -81,18 +108,39 @@ const promos = [
         <span class="feature__icon">🥩</span>
         <div>
           <h3 class="feature__title">Carne 100% bovina</h3>
-          <p class="feature__desc">Blends artesanais moídos diariamente</p>
+          <p class="feature__desc">Melhores cortes preparados na brasa</p>
         </div>
       </div>
       <div class="feature">
         <span class="feature__icon">🧀</span>
         <div>
-          <h3 class="feature__title">Molhos secretos</h3>
-          <p class="feature__desc">Receita exclusiva pra acompanhar seu lanche</p>
+          <h3 class="feature__title">Melhores ingredientes</h3>
+          <p class="feature__desc">Frescos e selecionados todos os dias</p>
         </div>
       </div>
     </section>
 
+    <!-- CARROSSEL DE CARTÕES (FULL-WIDTH 100VW) -->
+    <section class="promo-banner" aria-label="Promoções em destaque">
+      <div class="promo-track">
+        <!-- Renderizamos duas vezes a lista para o loop infinito ser contínuo e sem falhas -->
+        <div
+          v-for="(card, i) in [...promoCards, ...promoCards]"
+          :key="i"
+          class="promo-card"
+          @click="emit('navigate', 'cardapio')"
+        >
+          <div class="promo-text">
+            <h4>{{ card.title }}</h4>
+            <p>{{ card.sub1 }}</p>
+            <p v-if="card.sub2" class="sub2">{{ card.sub2 }}</p>
+          </div>
+          <img :src="card.img" :alt="card.title" />
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO MAIS PEDIDOS -->
     <section class="menu">
       <div class="menu__header">
         <h2 class="menu__title">Mais pedidos da casa</h2>
@@ -116,15 +164,6 @@ const promos = [
         </article>
       </div>
     </section>
-
-    <section class="promo" aria-label="Promoções em destaque">
-      <div class="promo__track">
-        <span v-for="(promo, i) in [...promos, ...promos]" :key="i" class="promo__item">
-          <span class="promo__icon">{{ promo.icon }}</span>
-          {{ promo.text }}
-        </span>
-      </div>
-    </section>
   </div>
 </template>
 
@@ -136,6 +175,7 @@ const promos = [
 .home {
   width: 100%;
   max-width: 1180px;
+  margin: 0 auto;
   font-family: 'Manrope', system-ui, sans-serif;
   color: #201812;
   background: #fff8ec;
@@ -143,6 +183,7 @@ const promos = [
   overflow: hidden;
 }
 
+/* HERO SECTION */
 .hero {
   position: relative;
   min-height: 460px;
@@ -256,6 +297,7 @@ const promos = [
   fill: #fff8ec;
 }
 
+/* FEATURES BRANCOS */
 .features {
   margin: -40px 24px 0;
   position: relative;
@@ -291,15 +333,101 @@ const promos = [
   margin: 0;
 }
 
-@media (max-width: 760px) {
-  .features {
-    grid-template-columns: 1fr;
-    margin: 20px 16px 0;
+/* CARROSSEL ESCURO DE PONTA A PONTA (ESTILO REFERÊNCIA) */
+.promo-banner {
+  width: 100vw;
+  position: relative;
+  left: 50%;
+  right: 50%;
+  margin-left: -50vw;
+  margin-right: -50vw;
+  background-color: #121212;
+  padding: 28px 0;
+  margin-top: 30px;
+  overflow: hidden;
+  box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.6);
+}
+
+.promo-track {
+  display: flex;
+  gap: 16px;
+  width: max-content;
+  animation: scroll-left 25s linear infinite;
+  padding: 0 10px;
+}
+
+.promo-track:hover {
+  animation-play-state: paused;
+}
+
+.promo-card {
+  background: #1c1c1e;
+  border: 1px solid #2c2c2e;
+  border-radius: 12px;
+  padding: 16px 18px;
+  width: 320px;
+  min-width: 320px;
+  height: 115px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.promo-card:hover {
+  border-color: #f5b700;
+  transform: translateY(-2px);
+}
+
+.promo-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.promo-text h4 {
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0;
+  line-height: 1.3;
+}
+
+.promo-text p {
+  color: #98989f;
+  font-size: 11px;
+  margin: 0;
+  font-weight: 500;
+}
+
+.promo-text .sub2 {
+  color: #72727a;
+  font-size: 10px;
+}
+
+.promo-card img {
+  width: 65px;
+  height: 65px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+@keyframes scroll-left {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
   }
 }
 
+/* MENU MAIS PEDIDOS */
 .menu {
-  padding: 60px 24px 36px;
+  padding: 50px 24px 36px;
   text-align: center;
 }
 
@@ -382,44 +510,15 @@ const promos = [
   font-size: 15px;
 }
 
-.promo {
-  background: #201812;
-  overflow: hidden;
-  padding: 14px 0;
-}
-
-.promo__track {
-  display: flex;
-  gap: 36px;
-  width: max-content;
-  animation: scroll-left 22s linear infinite;
-}
-
-.promo__item {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: #f5e9d6;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.promo__icon {
-  font-size: 15px;
-}
-
-@keyframes scroll-left {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
+@media (max-width: 760px) {
+  .features {
+    grid-template-columns: 1fr;
+    margin: 20px 16px 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .promo__track {
+  .promo-track {
     animation: none;
   }
 }
