@@ -59,7 +59,7 @@ const promos = [
         <p class="hero__subtitle">
           Hambúrgueres artesanais, ingredientes frescos e aquele cheddar cremoso inesquecível.
         </p>
-        <button class="btn btn--primary" @click="emit('navigate', 'menu')">
+        <button class="btn btn--primary" @click="emit('navigate', 'cardapio')">
           Ver cardápio completo
         </button>
       </div>
@@ -110,7 +110,7 @@ const promos = [
             <p class="card__desc">{{ item.desc }}</p>
             <div class="card__footer">
               <span class="card__price">{{ item.price }}</span>
-              <button class="btn btn--small" @click="emit('navigate', 'menu')">Ver mais</button>
+              <button class="btn btn--small" @click="emit('navigate', 'cardapio')">Ver mais</button>
             </div>
           </div>
         </article>

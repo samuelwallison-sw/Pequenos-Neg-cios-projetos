@@ -37,7 +37,7 @@ const totalItemsCount = computed(() => {
 const updateQuantity = (index: number, change: number) => {
   const item = cartItems.value[index]
   if (!item) return
-  
+
   item.quantity += change
   if (item.quantity <= 0) {
     cartItems.value.splice(index, 1)
@@ -61,7 +61,7 @@ const handleSendOrder = () => {
 
 <template>
   <div class="checkout-wrapper">
-    <!-- BANNER HERO NO ESTILO DA HOME -->
+    <!-- BANNER HERO -->
     <div class="checkout-hero-section">
       <div class="hero-overlay"></div>
       <div class="hero-content">
@@ -73,11 +73,11 @@ const handleSendOrder = () => {
 
     <div class="checkout-container">
       <div class="checkout-grid">
-        
-        <!-- COLUNA DA ESQUERDA: CARRINHO DE COMPRAS -->
+
+        <!-- COLUNA DA ESQUERDA: CARRINHO -->
         <div class="checkout-card main-card">
           <div class="card-header">
-            <h2>🛒 Seu Carrinho</h2>
+            <h2>Seu carrinho</h2>
             <span class="item-badge">{{ totalItemsCount }} {{ totalItemsCount === 1 ? 'item' : 'itens' }}</span>
           </div>
 
@@ -88,11 +88,11 @@ const handleSendOrder = () => {
           <div v-else class="cart-items-list">
             <div v-for="(item, index) in cartItems" :key="item.id" class="cart-item">
               <img :src="item.image" :alt="item.name" class="item-img" />
-              
+
               <div class="item-info">
                 <h3>{{ item.name }}</h3>
                 <span class="item-unit-price">R$ {{ item.price.toFixed(2) }} un.</span>
-                
+
                 <div v-if="item.removedIngredients && item.removedIngredients.length > 0" class="removed-notes">
                   <small>Sem: {{ item.removedIngredients.join(', ') }}</small>
                 </div>
@@ -100,7 +100,7 @@ const handleSendOrder = () => {
 
               <div class="item-actions">
                 <div class="quantity-controls">
-                  <button @click="updateQuantity(index, -1)">-</button>
+                  <button @click="updateQuantity(index, -1)">−</button>
                   <span>{{ item.quantity }}</span>
                   <button @click="updateQuantity(index, 1)">+</button>
                 </div>
@@ -112,54 +112,51 @@ const handleSendOrder = () => {
 
         <!-- COLUNA DA DIREITA: ENTREGA, PAGAMENTO E RESUMO -->
         <div class="checkout-sidebar">
-          
+
           <!-- FORMA DE ENTREGA -->
           <div class="checkout-card">
-            <div class="card-header-small">
-              <span>📍 FORMA DE ENTREGA</span>
-            </div>
+            <div class="card-header-small">Forma de entrega</div>
 
             <div class="toggle-buttons">
-              <button 
-                :class="{ active: deliveryType === 'delivery' }" 
+              <button
+                :class="{ active: deliveryType === 'delivery' }"
                 @click="deliveryType = 'delivery'"
               >
-                🛵 Delivery (+ R$ 5,00)
+                🛵 Delivery <span class="fee-tag">+R$ 5,00</span>
               </button>
-              <button 
-                :class="{ active: deliveryType === 'pickup' }" 
+              <button
+                :class="{ active: deliveryType === 'pickup' }"
                 @click="deliveryType = 'pickup'"
               >
-                🏬 Retirar na Loja
+                🏬 Retirar na loja
               </button>
             </div>
 
-            <!-- FORMULÁRIO DE ENDEREÇO -->
             <div v-if="deliveryType === 'delivery'" class="address-form">
-              <input 
-                v-model="address.street" 
-                type="text" 
-                placeholder="Rua / Avenida *" 
+              <input
+                v-model="address.street"
+                type="text"
+                placeholder="Rua / Avenida *"
                 class="dark-input"
               />
               <div class="input-row">
-                <input 
-                  v-model="address.number" 
-                  type="text" 
-                  placeholder="Número *" 
+                <input
+                  v-model="address.number"
+                  type="text"
+                  placeholder="Número *"
                   class="dark-input"
                 />
-                <input 
-                  v-model="address.neighborhood" 
-                  type="text" 
-                  placeholder="Bairro *" 
+                <input
+                  v-model="address.neighborhood"
+                  type="text"
+                  placeholder="Bairro *"
                   class="dark-input"
                 />
               </div>
-              <input 
-                v-model="address.reference" 
-                type="text" 
-                placeholder="Ponto de referência (opcional)" 
+              <input
+                v-model="address.reference"
+                type="text"
+                placeholder="Ponto de referência (opcional)"
                 class="dark-input"
               />
             </div>
@@ -167,25 +164,23 @@ const handleSendOrder = () => {
 
           <!-- FORMA DE PAGAMENTO -->
           <div class="checkout-card">
-            <div class="card-header-small">
-              <span>💳 FORMA DE PAGAMENTO</span>
-            </div>
+            <div class="card-header-small">Forma de pagamento</div>
 
             <div class="payment-grid">
-              <button 
-                :class="{ active: paymentMethod === 'pix' }" 
+              <button
+                :class="{ active: paymentMethod === 'pix' }"
                 @click="paymentMethod = 'pix'"
               >
                 ⚡ Pix
               </button>
-              <button 
-                :class="{ active: paymentMethod === 'card' }" 
+              <button
+                :class="{ active: paymentMethod === 'card' }"
                 @click="paymentMethod = 'card'"
               >
                 💳 Cartão
               </button>
-              <button 
-                :class="{ active: paymentMethod === 'cash' }" 
+              <button
+                :class="{ active: paymentMethod === 'cash' }"
                 @click="paymentMethod = 'cash'"
               >
                 💵 Dinheiro
@@ -193,7 +188,7 @@ const handleSendOrder = () => {
             </div>
           </div>
 
-          <!-- RESUMO E BOTAO FINALIZAR -->
+          <!-- RESUMO -->
           <div class="checkout-card summary-card">
             <div class="summary-line">
               <span>Subtotal</span>
@@ -212,7 +207,7 @@ const handleSendOrder = () => {
             </div>
 
             <button class="btn-confirm-order" @click="handleSendOrder">
-              Confirmar e Enviar Pedido ➔
+              Confirmar e enviar pedido →
             </button>
           </div>
 
@@ -225,65 +220,74 @@ const handleSendOrder = () => {
 
 <style scoped>
 .checkout-wrapper {
-  background-color: #0f172a;
+  --bg: #120d0a;
+  --surface: #1b1512;
+  --surface-alt: #241c17;
+  --border: #33291f;
+  --accent: #f5b700;
+  --accent-2: #e2542d;
+  --text: #f7f1e8;
+  --text-muted: #ab9d8d;
+
+  background-color: var(--bg);
   min-height: 100vh;
   width: 100%;
-  color: #ffffff;
-  font-family: system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  font-family: 'Manrope', system-ui, -apple-system, sans-serif;
 }
 
-/* BANNER HERO ESTILO HOME */
+/* HERO */
 .checkout-hero-section {
   position: relative;
   background-image: url('https://images.unsplash.com/photo-1550547660-d9450f859349?w=1600&auto=format&fit=crop&q=80');
   background-size: cover;
   background-position: center;
-  padding: 50px 20px 80px;
+  padding: 56px 20px 88px;
   text-align: center;
 }
 
 .hero-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.82) 0%, rgba(15, 23, 42, 0.98) 100%);
-  z-index: 1;
+  background: linear-gradient(180deg, rgba(18, 13, 10, 0.85) 0%, var(--bg) 100%);
 }
 
 .hero-content {
   position: relative;
   z-index: 2;
-  max-width: 800px;
+  max-width: 720px;
   margin: 0 auto;
 }
 
 .hero-tag {
-  background: rgba(250, 204, 21, 0.15);
-  color: #facc15;
-  border: 1px solid rgba(250, 204, 21, 0.3);
+  display: inline-block;
+  background: rgba(245, 183, 0, 0.14);
+  color: var(--accent);
+  border: 1px solid rgba(245, 183, 0, 0.35);
   font-weight: 800;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   padding: 6px 16px;
   border-radius: 20px;
-  letter-spacing: 1px;
+  letter-spacing: 1.2px;
 }
 
 .checkout-hero-section h1 {
-  font-size: 2.2rem;
-  font-weight: 900;
-  color: #ffffff;
-  margin: 14px 0 8px;
+  font-family: 'Fraunces', serif;
+  font-size: clamp(1.7rem, 3.6vw, 2.3rem);
+  font-weight: 600;
+  margin: 16px 0 8px;
 }
 
 .checkout-hero-section p {
-  color: #94a3b8;
+  color: var(--text-muted);
   font-size: 0.95rem;
 }
 
-/* CONTAINER PRINCIPAL */
+/* CONTAINER */
 .checkout-container {
   max-width: 1140px;
-  margin: -40px auto 0;
-  padding: 0 20px 60px;
+  margin: -48px auto 0;
+  padding: 0 20px 70px;
   position: relative;
   z-index: 10;
 }
@@ -291,23 +295,27 @@ const handleSendOrder = () => {
 .checkout-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 24px;
+  gap: 22px;
 }
 
 @media (min-width: 850px) {
   .checkout-grid {
     grid-template-columns: 1.2fr 0.8fr;
+    align-items: start;
   }
 }
 
-/* CARDS NO TEMA DARK */
+/* CARDS */
 .checkout-card {
-  background: #18181b;
-  border: 1px solid #27272a;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 18px;
-  padding: 20px;
+  padding: 22px;
   margin-bottom: 20px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+}
+
+.checkout-sidebar .checkout-card:last-child {
+  margin-bottom: 0;
 }
 
 .main-card {
@@ -319,52 +327,54 @@ const handleSendOrder = () => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #27272a;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
 }
 
 .card-header h2 {
-  font-size: 1.3rem;
-  font-weight: 800;
+  font-family: 'Fraunces', serif;
+  font-size: 1.25rem;
+  font-weight: 600;
   margin: 0;
-  color: #ffffff;
+  color: var(--text);
 }
 
 .item-badge {
-  background: rgba(250, 204, 21, 0.2);
-  color: #facc15;
+  background: rgba(245, 183, 0, 0.14);
+  color: var(--accent);
   font-weight: 700;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   padding: 4px 12px;
   border-radius: 20px;
 }
 
 .card-header-small {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 800;
-  color: #94a3b8;
-  letter-spacing: 0.5px;
-  margin-bottom: 12px;
+  color: var(--text-muted);
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  margin-bottom: 14px;
 }
 
-/* LISTA DO CARRINHO */
+/* CARRINHO */
 .empty-cart {
   text-align: center;
   padding: 40px 0;
-  color: #71717a;
+  color: var(--text-muted);
 }
 
 .cart-items-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .cart-item {
   display: flex;
   align-items: center;
   gap: 14px;
-  background: #27272a;
+  background: var(--surface-alt);
   padding: 12px;
   border-radius: 14px;
 }
@@ -374,27 +384,29 @@ const handleSendOrder = () => {
   height: 64px;
   border-radius: 10px;
   object-fit: cover;
+  flex-shrink: 0;
 }
 
 .item-info {
   flex: 1;
+  min-width: 0;
 }
 
 .item-info h3 {
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 700;
   margin: 0 0 4px;
-  color: #ffffff;
+  color: var(--text);
 }
 
 .item-unit-price {
   font-size: 0.8rem;
-  color: #a1a1aa;
+  color: var(--text-muted);
 }
 
 .removed-notes {
   margin-top: 4px;
-  color: #f87171;
+  color: var(--accent-2);
   font-size: 0.75rem;
 }
 
@@ -408,8 +420,8 @@ const handleSendOrder = () => {
 .quantity-controls {
   display: flex;
   align-items: center;
-  background: #18181b;
-  border: 1px solid #3f3f46;
+  background: var(--bg);
+  border: 1px solid var(--border);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -417,75 +429,98 @@ const handleSendOrder = () => {
 .quantity-controls button {
   background: none;
   border: none;
-  color: #facc15;
-  padding: 4px 10px;
+  color: var(--accent);
+  padding: 5px 11px;
   font-weight: bold;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   cursor: pointer;
 }
 
 .quantity-controls button:hover {
-  background: #27272a;
+  background: var(--surface-alt);
 }
 
 .quantity-controls span {
   font-size: 0.85rem;
   font-weight: 700;
   padding: 0 6px;
-  color: #ffffff;
+  color: var(--text);
 }
 
 .item-total-price {
   font-weight: 800;
-  color: #facc15;
+  color: var(--accent);
   font-size: 0.95rem;
 }
 
-/* BOTÕES DE OPÇÃO (ENTREGA & PAGAMENTO) */
-.toggle-buttons, .payment-grid {
+/* TOGGLES */
+.toggle-buttons,
+.payment-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 10px;
 }
 
-.toggle-buttons button, .payment-grid button {
-  background: #27272a;
-  border: 2px solid transparent;
-  color: #d4d4d8;
-  padding: 10px 8px;
+.toggle-buttons button,
+.payment-grid button {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  padding: 12px 8px;
   border-radius: 12px;
   font-weight: 700;
   font-size: 0.82rem;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
 }
 
-.toggle-buttons button.active, .payment-grid button.active {
-  background: #facc15;
-  color: #0f172a;
-  border-color: #facc15;
+.toggle-buttons button:hover,
+.payment-grid button:hover {
+  border-color: var(--accent);
+  color: var(--text);
 }
 
-/* INPUTS ESCUROS */
+.toggle-buttons button.active,
+.payment-grid button.active {
+  background: var(--accent);
+  color: #201812;
+  border-color: var(--accent);
+}
+
+.fee-tag {
+  font-size: 0.7rem;
+  opacity: 0.85;
+}
+
+/* INPUTS */
 .address-form {
-  margin-top: 14px;
+  margin-top: 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
 .dark-input {
-  background: #27272a;
-  border: 1px solid #3f3f46;
-  color: #ffffff;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
   padding: 12px;
   border-radius: 10px;
   font-size: 0.85rem;
   outline: none;
+  font-family: inherit;
+}
+
+.dark-input::placeholder {
+  color: var(--text-muted);
 }
 
 .dark-input:focus {
-  border-color: #facc15;
+  border-color: var(--accent);
 }
 
 .input-row {
@@ -494,22 +529,18 @@ const handleSendOrder = () => {
   gap: 10px;
 }
 
-/* RESUMO DO PEDIDO */
-.summary-card {
-  background: #18181b;
-}
-
+/* RESUMO */
 .summary-line {
   display: flex;
   justify-content: space-between;
   font-size: 0.88rem;
-  color: #a1a1aa;
+  color: var(--text-muted);
   margin-bottom: 8px;
 }
 
 .summary-divider {
   height: 1px;
-  background: #27272a;
+  background: var(--border);
   margin: 12px 0;
 }
 
@@ -518,30 +549,31 @@ const handleSendOrder = () => {
   justify-content: space-between;
   align-items: center;
   font-weight: 800;
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   margin-bottom: 18px;
+  color: var(--text);
 }
 
 .total-amount {
   font-size: 1.4rem;
-  color: #facc15;
+  color: var(--accent);
 }
 
 .btn-confirm-order {
   width: 100%;
-  background: #facc15;
-  color: #0f172a;
+  background: var(--accent);
+  color: #201812;
   border: none;
-  padding: 14px;
+  padding: 15px;
   border-radius: 12px;
-  font-weight: 900;
-  font-size: 1rem;
+  font-weight: 800;
+  font-size: 0.98rem;
   cursor: pointer;
-  transition: transform 0.2s, background 0.2s;
+  transition: transform 0.15s ease, background 0.2s ease;
 }
 
 .btn-confirm-order:hover {
-  background: #eab308;
+  background: #ffc82e;
   transform: translateY(-2px);
 }
 </style>

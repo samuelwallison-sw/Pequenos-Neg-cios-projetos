@@ -4,6 +4,9 @@ import Header from './components/Header.vue'
 import HomeView from './views/HomeView.vue'
 import MenuView from './views/MenuView.vue'
 import CheckoutView from './views/CheckoutView.vue'
+import NovidadesView from './views/NovidadesView.vue'
+import SobreView from './views/SobreView.vue'
+import SuporteView from './views/SuporteView.vue'
 
 const currentTab = ref('home')
 
@@ -17,9 +20,12 @@ const handleNavigate = (page: string) => {
     <Header @navigate="handleNavigate" />
 
     <main class="page-content">
-      <HomeView v-if="currentTab === 'home'" />
+      <HomeView v-if="currentTab === 'home'" @navigate="handleNavigate" />
       <MenuView v-else-if="currentTab === 'cardapio'" />
       <CheckoutView v-else-if="currentTab === 'pedido'" />
+      <NovidadesView v-else-if="currentTab === 'novidades'" />
+      <SobreView v-else-if="currentTab === 'sobre'" />
+      <SuporteView v-else-if="currentTab === 'suporte'" />
     </main>
   </div>
 </template>
