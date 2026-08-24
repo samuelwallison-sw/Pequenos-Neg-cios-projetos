@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import Header from './components/Header.vue'
-import HomeView from './views/HomeView.vue'
-import MenuView from './views/MenuView.vue'
-import CheckoutView from './views/CheckoutView.vue'
-import NovidadesView from './views/NovidadesView.vue'
-import SobreView from './views/SobreView.vue'
-import SuporteView from './views/SuporteView.vue'
+import HomeView from './Views/HomeView.vue'
+import MenuView from './Views/MenuView.vue'
+import CheckoutView from './Views/CheckoutView.vue'
+import NovidadesView from './Views/NovidadesView.vue'
+import SobreView from './Views/SobreView.vue'
+import SuporteView from './Views/SuporteView.vue'
 
 const currentTab = ref('home')
 
