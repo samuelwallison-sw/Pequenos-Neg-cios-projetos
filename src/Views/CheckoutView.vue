@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 
+// 1. IMPORTS DOS NOVOS COMPONENTES
+import FreeDeliveryBar from '@/components/FreeDeliveryBar.vue'
+import AISuggestionCard from '@/components/AISuggestionCard.vue'
+
 const cartItems = ref([
   {
     id: 2,
@@ -44,6 +48,20 @@ const updateQuantity = (index: number, change: number) => {
   }
 }
 
+// 2. FUNÇÃO PARA ADICIONAR O ITEM SUGERIDO PELA IA AO CARRINHO
+const handleAddItem = (newItem: any) => {
+  const existingItem = cartItems.value.find(item => item.id === newItem.id)
+  if (existingItem) {
+    existingItem.quantity += 1
+  } else {
+    cartItems.value.push({
+      ...newItem,
+      quantity: 1,
+      removedIngredients: []
+    })
+  }
+}
+
 const handleSendOrder = () => {
   if (cartItems.value.length === 0) {
     alert('Seu carrinho está vazio!')
@@ -72,6 +90,10 @@ const handleSendOrder = () => {
     </div>
 
     <div class="checkout-container">
+      
+      <!-- 3. BARRA DE FRETE GRÁTIS NO TOPO DO CHECKOUT -->
+      <FreeDeliveryBar :subtotal="subtotal" />
+
       <div class="checkout-grid">
 
         <!-- COLUNA DA ESQUERDA: CARRINHO -->
@@ -108,6 +130,9 @@ const handleSendOrder = () => {
               </div>
             </div>
           </div>
+
+          <!-- 4. CARD DA IA ABAIXO DA LISTA DE ITENS -->
+          <AISuggestionCard :cartItems="cartItems" @add-item="handleAddItem" />
         </div>
 
         <!-- COLUNA DA DIREITA: ENTREGA, PAGAMENTO E RESUMO -->
